@@ -1,9 +1,11 @@
 import sys
 import subprocess
-from PyQt5.QtWidgets import QApplication, QMainWindow, QTextEdit, QFileDialog, QAction
+from PyQt5.QtWidgets import QApplication, QMainWindow, QTextEdit, QFileDialog, QAction, QMessageBox
+
+
 
 class SimpleEditor(QMainWindow):
-    def __init__(self):  
+    def __init__(self):
         super().__init__()
         self.setWindowTitle("Python Note")
         self.setGeometry(100, 100, 600, 400)
@@ -43,7 +45,7 @@ class SimpleEditor(QMainWindow):
                 with open(path, "w", encoding="utf-8") as f:
                     f.write(self.text_area.toPlainText())
             except Exception as e:
-                print(f"Save error: {e}")
+                QMessageBox.critical(self, "Error save", str(e))
 
     def open_file(self):
         path, _ = QFileDialog.getOpenFileName(self, "Open file", "", "All files (*)")
@@ -52,7 +54,7 @@ class SimpleEditor(QMainWindow):
                 with open(path, "r", encoding="utf-8") as f:
                     self.text_area.setPlainText(f.read())
             except Exception as e:
-                print(f"Open error: {e}")
+                QMessageBox.critical(self, "Error open", str(e))
 
     def run_script(self):
         code = self.text_area.toPlainText()
@@ -61,9 +63,23 @@ class SimpleEditor(QMainWindow):
         try:
             with open(temp_filename, "w", encoding="utf-8") as f:
                 f.write(code)
-            subprocess.run([sys.executable, temp_filename], check=True)
+
+            process = subprocess.Popen(
+                [sys.executable, temp_filename], 
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                text=True
+            )
+            output, error = process.communicate()
+
+            self.text_area.append("\n\n=== Result ===")
+            if output:
+                self.text_area.append(output)
+            if error:
+                self.text_area.append("[Error]:\n" + error)
+
         except Exception as e:
-            print(f"Run error: {e}")
+            QMessageBox.critical(self, "Error run", str(e))
 
 
 if __name__ == "__main__":
@@ -71,3 +87,5 @@ if __name__ == "__main__":
     window = SimpleEditor()
     window.show()
     sys.exit(app.exec_())
+
+
